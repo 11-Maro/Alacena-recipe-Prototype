@@ -1,8 +1,16 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Clock, Star, ChevronRight } from 'lucide-react';
-import { useApp, DEFAULT_PROFILE, UserProfile } from '../context/AppContext';
+import { Clock, Star, Search, Settings } from 'lucide-react';
+import { useApp, UserProfile, MACRO_GOALS } from '../context/AppContext';
 import { recipes, filterRecipes } from '../data/recipes';
+import { MacroBar } from '../components/MacroBar';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '../components/ui/sheet';
 
 const TIME_FILTERS = [
   { label: 'Todos', value: 'todos' },
@@ -30,14 +38,15 @@ const TAG_STYLES: Record<string, string> = {
 };
 
 export function Recetas() {
-  const { profile } = useApp();
+  const { profile, consumedMacros } = useApp();
   const navigate = useNavigate();
   const [timeFilter, setTimeFilter] = useState('todos');
-  const [recommendationView, setRecommendationView] = useState<'personalizadas' | 'base'>('personalizadas');
+  const [searchQuery, setSearchQuery] = useState('');
 
-  const activeProfile: UserProfile = recommendationView === 'base' ? DEFAULT_PROFILE : profile;
+  const activeProfile: UserProfile = profile;
+  const macroGoals = MACRO_GOALS[activeProfile.nutritionalGoal];
 
-  const filtered = filterRecipes(
+  let filtered = filterRecipes(
     recipes,
     activeProfile.dietType,
     activeProfile.proteinPreference,
@@ -45,6 +54,14 @@ export function Recetas() {
     activeProfile.nutritionalGoal,
     timeFilter === 'largo' ? 'cualquiera' : timeFilter
   ).filter(r => timeFilter === 'largo' ? r.time > 30 : true);
+
+  if (searchQuery.trim() !== '') {
+    const q = searchQuery.toLowerCase();
+    filtered = filtered.filter((r) => 
+      r.name.toLowerCase().includes(q) || 
+      r.tags.some(t => t.toLowerCase().includes(q))
+    );
+  }
 
   const featuredRecipes = filtered.slice(0, 2);
 
@@ -55,47 +72,97 @@ export function Recetas() {
     'ganancia-muscular': 'Ganancia muscular',
   };
 
-  const dietLabels: Record<string, string> = {
-    'omnivoro':    'Omnívoro',
-    'vegetariano': 'Vegetariano',
-    'vegano':      'Vegano',
-  };
-
   const firstName = profile.name.split(' ')[0];
-  const isPersonalizedView = recommendationView === 'personalizadas';
+  const initials = profile.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
 
   return (
     <div className="px-4 pt-6 pb-4">
       {/* Header */}
-      <div className="mb-5">
-        <p className="text-gray-400 text-sm">Viernes, 27 de marzo</p>
-        <h1 className="text-gray-900 mt-0.5" style={{ fontWeight: 700, fontSize: '1.5rem' }}>
-          Hola, {firstName} 👋
-        </h1>
-        <p className="text-gray-500 text-sm mt-0.5">
-          Recetas para ti hoy
-        </p>
-      </div>
-
-      {/* Profile summary pill */}
-      <div className="flex items-center gap-2 bg-white rounded-2xl p-3 mb-5 border border-gray-100"
-        style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
-        <div className="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center">
-          <span className="text-orange-600 text-xs" style={{ fontWeight: 700 }}>{profile.avatar}</span>
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-xs text-gray-500">Tu objetivo</p>
-          <p className="text-sm text-gray-800 truncate" style={{ fontWeight: 600 }}>
-            {goalLabels[profile.nutritionalGoal]} · {dietLabels[profile.dietType]}
+      <div className="flex justify-between items-start mb-5">
+        <div>
+          <p className="text-gray-400 text-sm">Viernes, 27 de marzo</p>
+          <h1 className="text-gray-900 mt-0.5" style={{ fontWeight: 700, fontSize: '1.5rem' }}>
+            Hola, {firstName} 👋
+          </h1>
+          <p className="text-gray-500 text-sm mt-0.5">
+            Recetas para ti hoy
           </p>
         </div>
-        <button
-          onClick={() => navigate('/perfil')}
-          className="text-orange-500 flex items-center gap-0.5 text-xs"
-          style={{ fontWeight: 600 }}
-        >
-          Editar <ChevronRight size={14} />
-        </button>
+
+        {/* Profile Avatar Trigger & Sheet */}
+        <Sheet>
+          <SheetTrigger asChild>
+            <button className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center shrink-0 border border-emerald-200 shadow-sm active:scale-95 transition-transform">
+              <span className="text-emerald-700 text-sm" style={{ fontWeight: 700 }}>{initials}</span>
+            </button>
+          </SheetTrigger>
+          <SheetContent side="right" className="w-[300px] sm:w-[350px] p-0 flex flex-col pt-10">
+            <SheetHeader className="px-6 pb-4 border-b border-gray-100">
+              <SheetTitle className="text-left">Tu progreso</SheetTitle>
+            </SheetHeader>
+            
+            <div className="flex-1 overflow-y-auto px-6 py-5 flex flex-col gap-6">
+              {/* === MACRONUTRIENTES HOY === */}
+              <div className="flex flex-col gap-4">
+                <MacroBar label="Proteína" consumed={consumedMacros.protein} goal={macroGoals.protein} unit="g" color="blue" />
+                <MacroBar label="Carbohidratos" consumed={consumedMacros.carbs} goal={macroGoals.carbs} unit="g" color="amber" />
+                <MacroBar label="Grasas" consumed={consumedMacros.fat} goal={macroGoals.fat} unit="g" color="rose" />
+                <MacroBar label="Fibra" consumed={consumedMacros.fiber} goal={macroGoals.fiber} unit="g" color="green" />
+              </div>
+
+              <div className="pt-4 border-t border-gray-50 flex gap-3">
+                <div className="flex-1 text-center bg-gray-50 rounded-xl py-2">
+                  <p className="text-gray-800 text-sm" style={{ fontWeight: 700 }}>
+                    {consumedMacros.protein * 4 + consumedMacros.carbs * 4 + consumedMacros.fat * 9}
+                  </p>
+                  <p className="text-gray-400 text-[10px]">kcal consumidas</p>
+                </div>
+                <div className="flex-1 text-center bg-emerald-50 rounded-xl py-2">
+                  <p className="text-emerald-600 text-sm" style={{ fontWeight: 700 }}>
+                    {Math.max(0, macroGoals.protein * 4 + macroGoals.carbs * 4 + macroGoals.fat * 9 - (consumedMacros.protein * 4 + consumedMacros.carbs * 4 + consumedMacros.fat * 9))}
+                  </p>
+                  <p className="text-gray-400 text-[10px]">kcal restantes</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-4 border-t border-gray-100">
+              <button
+                onClick={() => navigate('/perfil')}
+                className="w-full flex items-center justify-center py-3 rounded-xl bg-emerald-600 text-white font-semibold flex gap-2 active:scale-[0.98] transition-transform"
+                style={{ fontWeight: 600 }}
+              >
+                <Settings size={18} />
+                Configuración
+              </button>
+            </div>
+          </SheetContent>
+        </Sheet>
+      </div>
+
+      {/* Profile summary banner */}
+      <div className="flex items-center gap-2 bg-emerald-50/50 rounded-2xl p-3 mb-5 border border-emerald-100"
+        style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.02)' }}>
+        <div className="flex-1 min-w-0 flex items-center justify-between">
+          <span className="text-sm text-emerald-800 truncate" style={{ fontWeight: 600 }}>
+            Objetivo actual: {goalLabels[profile.nutritionalGoal]}
+          </span>
+          <span className="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full" style={{ fontWeight: 600 }}>
+            Para ti
+          </span>
+        </div>
+      </div>
+
+      {/* Search Bar */}
+      <div className="relative mb-5 flex items-center">
+        <Search className="absolute left-3 text-gray-400" size={18} />
+        <input 
+          type="text"
+          placeholder="Buscar recetas por nombre o categoría..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
+        />
       </div>
 
       {/* Time filters */}
@@ -106,7 +173,7 @@ export function Recetas() {
             onClick={() => setTimeFilter(f.value)}
             className={`shrink-0 px-4 py-2 rounded-full text-sm transition-all ${
               timeFilter === f.value
-                ? 'bg-orange-500 text-white shadow-sm'
+                ? 'bg-emerald-600 text-white shadow-sm border-transparent'
                 : 'bg-white text-gray-600 border border-gray-200'
             }`}
             style={{ fontWeight: timeFilter === f.value ? 600 : 400 }}
@@ -116,59 +183,21 @@ export function Recetas() {
         ))}
       </div>
 
-      {/* View mode */}
-      <div className="bg-white rounded-2xl p-1.5 mb-4 border border-gray-100 flex"
-        style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
-        <button
-          onClick={() => setRecommendationView('base')}
-          className={`flex-1 py-2 rounded-xl text-sm transition-all ${
-            recommendationView === 'base'
-              ? 'bg-gray-100 text-gray-800'
-              : 'text-gray-500'
-          }`}
-          style={{ fontWeight: recommendationView === 'base' ? 700 : 500 }}
-        >
-          Base
-        </button>
-        <button
-          onClick={() => setRecommendationView('personalizadas')}
-          className={`flex-1 py-2 rounded-xl text-sm transition-all ${
-            recommendationView === 'personalizadas'
-              ? 'bg-orange-500 text-white'
-              : 'text-gray-500'
-          }`}
-          style={{ fontWeight: recommendationView === 'personalizadas' ? 700 : 500 }}
-        >
-          Personalizadas
-        </button>
-      </div>
-
-      <div className={`rounded-2xl px-3 py-2 mb-4 text-xs border ${
-        isPersonalizedView
-          ? 'bg-orange-50 text-orange-700 border-orange-100'
-          : 'bg-gray-50 text-gray-600 border-gray-200'
-      }`}>
-        {isPersonalizedView
-          ? 'Viendo recomendaciones segun tus cambios de perfil guardados.'
-          : 'Viendo recomendaciones base (perfil inicial de referencia).'}
-      </div>
-
       {/* Results count */}
       <p className="text-xs text-gray-400 mb-3" style={{ fontWeight: 500 }}>
-        {featuredRecipes.length} receta{featuredRecipes.length !== 1 ? 's' : ''} destacada{featuredRecipes.length !== 1 ? 's' : ''}
-        {' '}de {filtered.length} resultado{filtered.length !== 1 ? 's' : ''}
+        {filtered.length} receta{filtered.length !== 1 ? 's' : ''} recomendada{filtered.length !== 1 ? 's' : ''} de {recipes.length} totales
       </p>
 
       {/* Recipe cards */}
-      {featuredRecipes.length === 0 ? (
+      {filtered.length === 0 ? (
         <div className="text-center py-16">
           <p className="text-4xl mb-3">🍽️</p>
-          <p className="text-gray-600" style={{ fontWeight: 600 }}>Sin recetas disponibles</p>
-          <p className="text-gray-400 text-sm mt-1">Prueba cambiando los filtros o tu perfil</p>
+          <p className="text-gray-600" style={{ fontWeight: 600 }}>Sin recetas para buscar</p>
+          <p className="text-gray-400 text-sm mt-1">Prueba cambiando tu búsqueda</p>
         </div>
       ) : (
         <div className="flex flex-col gap-4">
-          {featuredRecipes.map((recipe) => {
+          {filtered.map((recipe) => {
             const isGoalMatch = recipe.goals.includes(activeProfile.nutritionalGoal);
             const indStyle = INDICATOR_STYLES[recipe.indicatorColor] ?? INDICATOR_STYLES.teal;
 
@@ -193,7 +222,7 @@ export function Recetas() {
                   </div>
                   {/* Goal match badge */}
                   {isGoalMatch && (
-                    <div className="absolute top-3 left-3 bg-rose-500 text-white text-xs px-2.5 py-1.5 rounded-full flex items-center gap-1">
+                    <div className="absolute top-3 left-3 bg-emerald-500 text-white text-xs px-2.5 py-1.5 rounded-full flex items-center gap-1">
                       <Star size={10} fill="white" />
                       <span style={{ fontWeight: 600 }}>Para ti</span>
                     </div>

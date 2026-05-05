@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Check, ChevronDown, ChevronUp } from 'lucide-react';
+import { useNavigate } from 'react-router';
+import { Check, ChevronDown, ChevronUp, ChevronLeft } from 'lucide-react';
 import { useApp, UserProfile, MACRO_GOALS } from '../context/AppContext';
 
 type DietType = 'omnivoro' | 'vegetariano' | 'vegano';
@@ -24,7 +25,7 @@ const GOAL_OPTIONS: { value: NutritionalGoal; label: string; desc: string; emoji
   { value: 'alto-proteina',     label: 'Alto en proteína',  desc: '150g prot / día',  emoji: '💪', color: 'blue' },
   { value: 'bajo-calorias',     label: 'Bajo en calorías',  desc: '1800 kcal / día',  emoji: '📉', color: 'green' },
   { value: 'balanceado',        label: 'Balanceado',        desc: '120g prot / día',  emoji: '⚖️', color: 'teal' },
-  { value: 'ganancia-muscular', label: 'Ganancia muscular', desc: '180g prot / día',  emoji: '🔥', color: 'orange' },
+  { value: 'ganancia-muscular', label: 'Ganancia muscular', desc: '180g prot / día',  emoji: '🔥', color: 'emerald' },
 ];
 
 const TIME_OPTIONS: { value: TimePreference; label: string; sub: string }[] = [
@@ -40,79 +41,27 @@ const RESTRICTION_OPTIONS = [
 ];
 
 const GOAL_COLORS: Record<string, { border: string; bg: string; text: string }> = {
-  blue:   { border: 'border-blue-400',   bg: 'bg-blue-50',   text: 'text-blue-600' },
-  green:  { border: 'border-green-400',  bg: 'bg-green-50',  text: 'text-green-600' },
-  teal:   { border: 'border-teal-400',   bg: 'bg-teal-50',   text: 'text-teal-600' },
-  orange: { border: 'border-orange-400', bg: 'bg-orange-50', text: 'text-orange-600' },
+  blue:    { border: 'border-blue-400',   bg: 'bg-blue-50',   text: 'text-blue-600' },
+  green:   { border: 'border-green-400',  bg: 'bg-green-50',  text: 'text-green-600' },
+  teal:    { border: 'border-teal-400',   bg: 'bg-teal-50',   text: 'text-teal-600' },
+  emerald: { border: 'border-emerald-400', bg: 'bg-emerald-50', text: 'text-emerald-600' },
 };
 
-interface MacroBarProps {
-  label: string;
-  consumed: number;
-  goal: number;
-  unit: string;
-  color: string;
-}
-
-function MacroBar({ label, consumed, goal, unit, color }: MacroBarProps) {
-  const pct = Math.min((consumed / goal) * 100, 100);
-  const barColors: Record<string, string> = {
-    blue:   'bg-blue-500',
-    amber:  'bg-amber-500',
-    rose:   'bg-rose-500',
-    green:  'bg-green-500',
-  };
-  const textColors: Record<string, string> = {
-    blue:  'text-blue-600',
-    amber: 'text-amber-600',
-    rose:  'text-rose-600',
-    green: 'text-green-600',
-  };
-
-  let statusColor = barColors[color];
-  if (pct >= 100) statusColor = 'bg-emerald-500';
-
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-1.5">
-        <span className="text-sm text-gray-700" style={{ fontWeight: 600 }}>{label}</span>
-        <div className="flex items-center gap-1">
-          <span className={`text-sm ${textColors[color]}`} style={{ fontWeight: 700 }}>
-            {consumed}{unit}
-          </span>
-          <span className="text-xs text-gray-400">/ {goal}{unit}</span>
-        </div>
-      </div>
-      <div className="h-2.5 bg-gray-100 rounded-full overflow-hidden">
-        <div
-          className={`h-full rounded-full transition-all duration-500 ${statusColor}`}
-          style={{ width: `${pct}%` }}
-        />
-      </div>
-      <div className="flex justify-end mt-0.5">
-        <span className="text-[10px] text-gray-400">
-          {pct >= 100
-            ? '✓ Meta alcanzada'
-            : `${Math.round(pct)}% de tu meta`}
-        </span>
-      </div>
-    </div>
-  );
-}
-
 export function Perfil() {
-  const { profile, setProfile, consumedMacros } = useApp();
+  const { profile, setProfile } = useApp();
+  const navigate = useNavigate();
 
   const [local, setLocal] = useState<UserProfile>({ ...profile });
   const [saved, setSaved] = useState(false);
   const [showRestrictions, setShowRestrictions] = useState(false);
 
-  const macroGoals = MACRO_GOALS[local.nutritionalGoal];
-
   const handleSave = () => {
     setProfile(local);
     setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+    setTimeout(() => {
+      setSaved(false);
+      navigate('/');
+    }, 600);
   };
 
   const toggleRestriction = (value: string) => {
@@ -129,9 +78,15 @@ export function Perfil() {
   return (
     <div className="pb-4">
       {/* Header */}
-      <div className="bg-white px-4 pt-8 pb-6 border-b border-gray-100">
-        <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-full bg-gradient-to-br from-orange-400 to-rose-500 flex items-center justify-center shadow-md">
+      <div className="bg-white px-4 pt-8 pb-6 border-b border-gray-100 relative">
+        <button 
+          onClick={() => navigate(-1)}
+          className="absolute top-4 left-4 p-2 text-gray-500 hover:bg-gray-50 rounded-full transition-colors"
+        >
+          <ChevronLeft size={24} />
+        </button>
+        <div className="flex items-center gap-4 mt-6">
+          <div className="w-16 h-16 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center shadow-md">
             <span className="text-white text-xl" style={{ fontWeight: 700 }}>{initials}</span>
           </div>
           <div>
@@ -143,65 +98,6 @@ export function Perfil() {
 
       <div className="px-4 pt-5 flex flex-col gap-5">
 
-        {/* === MACRONUTRIENTES HOY === */}
-        <section className="bg-white rounded-2xl p-4 border border-gray-100" style={{ boxShadow: '0 2px 12px rgba(0,0,0,0.05)' }}>
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="text-gray-900" style={{ fontWeight: 700, fontSize: '0.95rem' }}>📊 Macros de hoy</h2>
-              <p className="text-gray-400 text-xs mt-0.5">Progreso hacia tu meta diaria</p>
-            </div>
-            <span className="text-[10px] bg-orange-50 text-orange-600 px-2 py-1 rounded-full" style={{ fontWeight: 600 }}>
-              Meta: {GOAL_OPTIONS.find(g => g.value === local.nutritionalGoal)?.label}
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-4">
-            <MacroBar
-              label="Proteína"
-              consumed={consumedMacros.protein}
-              goal={macroGoals.protein}
-              unit="g"
-              color="blue"
-            />
-            <MacroBar
-              label="Carbohidratos"
-              consumed={consumedMacros.carbs}
-              goal={macroGoals.carbs}
-              unit="g"
-              color="amber"
-            />
-            <MacroBar
-              label="Grasas"
-              consumed={consumedMacros.fat}
-              goal={macroGoals.fat}
-              unit="g"
-              color="rose"
-            />
-            <MacroBar
-              label="Fibra"
-              consumed={consumedMacros.fiber}
-              goal={macroGoals.fiber}
-              unit="g"
-              color="green"
-            />
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-gray-50 flex gap-3">
-            <div className="flex-1 text-center bg-gray-50 rounded-xl py-2">
-              <p className="text-gray-800 text-sm" style={{ fontWeight: 700 }}>
-                {consumedMacros.protein * 4 + consumedMacros.carbs * 4 + consumedMacros.fat * 9}
-              </p>
-              <p className="text-gray-400 text-[10px]">kcal consumidas</p>
-            </div>
-            <div className="flex-1 text-center bg-orange-50 rounded-xl py-2">
-              <p className="text-orange-600 text-sm" style={{ fontWeight: 700 }}>
-                {Math.max(0, macroGoals.protein * 4 + macroGoals.carbs * 4 + macroGoals.fat * 9 - (consumedMacros.protein * 4 + consumedMacros.carbs * 4 + consumedMacros.fat * 9))}
-              </p>
-              <p className="text-gray-400 text-[10px]">kcal restantes</p>
-            </div>
-          </div>
-        </section>
-
         {/* === TIPO DE DIETA === */}
         <section className="bg-white rounded-2xl p-4 border border-gray-100" style={{ boxShadow: '0 2px 12px rgba(0,0,0,0.05)' }}>
           <h2 className="text-gray-900 mb-3" style={{ fontWeight: 700, fontSize: '0.95rem' }}>🥗 Tipo de dieta</h2>
@@ -212,12 +108,12 @@ export function Perfil() {
                 onClick={() => setLocal(p => ({ ...p, dietType: opt.value }))}
                 className={`flex-1 py-2.5 px-2 rounded-xl text-sm flex flex-col items-center gap-1 border-2 transition-all ${
                   local.dietType === opt.value
-                    ? 'border-orange-400 bg-orange-50'
+                    ? 'border-emerald-400 bg-emerald-50'
                     : 'border-transparent bg-gray-50 text-gray-500'
                 }`}
               >
                 <span className="text-lg">{opt.emoji}</span>
-                <span className={local.dietType === opt.value ? 'text-orange-700' : 'text-gray-600'}
+                <span className={local.dietType === opt.value ? 'text-emerald-700' : 'text-gray-600'}
                   style={{ fontWeight: local.dietType === opt.value ? 700 : 400, fontSize: '0.75rem' }}>
                   {opt.label}
                 </span>
@@ -237,17 +133,17 @@ export function Perfil() {
                 onClick={() => setLocal(p => ({ ...p, proteinPreference: opt.value }))}
                 className={`py-2.5 px-3 rounded-xl text-sm flex items-center gap-2 border-2 transition-all ${
                   local.proteinPreference === opt.value
-                    ? 'border-orange-400 bg-orange-50'
+                    ? 'border-emerald-400 bg-emerald-50'
                     : 'border-transparent bg-gray-50'
                 }`}
               >
                 <span className="text-base">{opt.emoji}</span>
-                <span className={local.proteinPreference === opt.value ? 'text-orange-700' : 'text-gray-600'}
+                <span className={local.proteinPreference === opt.value ? 'text-emerald-700' : 'text-gray-600'}
                   style={{ fontWeight: local.proteinPreference === opt.value ? 700 : 400, fontSize: '0.82rem' }}>
                   {opt.label}
                 </span>
                 {local.proteinPreference === opt.value && (
-                  <span className="ml-auto"><Check size={14} className="text-orange-500" /></span>
+                  <span className="ml-auto"><Check size={14} className="text-emerald-500" /></span>
                 )}
               </button>
             ))}
@@ -295,18 +191,18 @@ export function Perfil() {
                 onClick={() => setLocal(p => ({ ...p, timePreference: opt.value }))}
                 className={`w-full py-3 px-4 rounded-xl text-left flex items-center justify-between border-2 transition-all ${
                   local.timePreference === opt.value
-                    ? 'border-orange-400 bg-orange-50'
+                    ? 'border-emerald-400 bg-emerald-50'
                     : 'border-transparent bg-gray-50'
                 }`}
               >
                 <div>
-                  <p className={`text-sm ${local.timePreference === opt.value ? 'text-orange-700' : 'text-gray-700'}`}
+                  <p className={`text-sm ${local.timePreference === opt.value ? 'text-emerald-700' : 'text-gray-700'}`}
                     style={{ fontWeight: local.timePreference === opt.value ? 700 : 500 }}>
                     {opt.label}
                   </p>
                   <p className="text-xs text-gray-400">{opt.sub}</p>
                 </div>
-                {local.timePreference === opt.value && <Check size={16} className="text-orange-500" />}
+                {local.timePreference === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}
           </div>
@@ -321,7 +217,7 @@ export function Perfil() {
             <h2 className="text-gray-900" style={{ fontWeight: 700, fontSize: '0.95rem' }}>
               🚫 Restricciones alimentarias
               {local.restrictions.length > 0 && (
-                <span className="ml-2 text-xs bg-orange-100 text-orange-600 px-2 py-0.5 rounded-full" style={{ fontWeight: 600 }}>
+                <span className="ml-2 text-xs bg-emerald-100 text-emerald-600 px-2 py-0.5 rounded-full" style={{ fontWeight: 600 }}>
                   {local.restrictions.length}
                 </span>
               )}
@@ -362,7 +258,7 @@ export function Perfil() {
           className={`w-full py-4 rounded-2xl text-white transition-all shadow-md ${
             saved
               ? 'bg-emerald-500 shadow-emerald-200'
-              : 'bg-orange-500 shadow-orange-200 active:scale-[0.98]'
+              : 'bg-emerald-500 shadow-emerald-200 active:scale-[0.98]'
           }`}
           style={{ fontWeight: 700, fontSize: '1rem' }}
         >

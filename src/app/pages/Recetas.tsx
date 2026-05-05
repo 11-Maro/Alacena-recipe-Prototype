@@ -75,12 +75,15 @@ export function Recetas() {
   const firstName = profile.name.split(' ')[0];
   const initials = profile.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
 
+  const currentDateRaw = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+  const currentDate = currentDateRaw.charAt(0).toUpperCase() + currentDateRaw.slice(1);
+
   return (
     <div className="px-4 pt-6 pb-4">
       {/* Header */}
       <div className="flex justify-between items-start mb-5">
         <div>
-          <p className="text-gray-400 text-sm">Viernes, 27 de marzo</p>
+          <p className="text-gray-400 text-sm">{currentDate}</p>
           <h1 className="text-gray-900 mt-0.5" style={{ fontWeight: 700, fontSize: '1.5rem' }}>
             Hola, {firstName} 👋
           </h1>

@@ -48,6 +48,11 @@ interface AppContextType {
   setProfile: (profile: UserProfile) => void;
   macroGoals: MacroGoals;
   consumedMacros: ConsumedMacros;
+  recientementeVistos: string[];
+  recetasGuardadas: string[];
+  addRecientementeVisto: (recipeId: string) => void;
+  toggleRecetaGuardada: (recipeId: string) => void;
+  isRecetaGuardada: (recipeId: string) => boolean;
 }
 
 export const DEFAULT_PROFILE: UserProfile = {
@@ -65,14 +70,58 @@ const AppContext = createContext<AppContextType>({
   setProfile: () => {},
   macroGoals: MACRO_GOALS['balanceado'],
   consumedMacros: DEFAULT_CONSUMED,
+  recientementeVistos: [],
+  recetasGuardadas: [],
+  addRecientementeVisto: () => {},
+  toggleRecetaGuardada: () => {},
+  isRecetaGuardada: () => false,
 });
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
+  const [recientementeVistos, setRecientementeVistos] = useState<string[]>(() => {
+    const saved = localStorage.getItem('recientementeVistos');
+    return saved ? JSON.parse(saved) : [];
+  });
+  const [recetasGuardadas, setRecetasGuardadas] = useState<string[]>(() => {
+    const saved = localStorage.getItem('recetasGuardadas');
+    return saved ? JSON.parse(saved) : [];
+  });
+
   const macroGoals = MACRO_GOALS[profile.nutritionalGoal];
 
+  const addRecientementeVisto = (recipeId: string) => {
+    setRecientementeVistos((prev) => {
+      const updated = [recipeId, ...prev.filter((id) => id !== recipeId)].slice(0, 10);
+      localStorage.setItem('recientementeVistos', JSON.stringify(updated));
+      return updated;
+    });
+  };
+
+  const toggleRecetaGuardada = (recipeId: string) => {
+    setRecetasGuardadas((prev) => {
+      const updated = prev.includes(recipeId)
+        ? prev.filter((id) => id !== recipeId)
+        : [...prev, recipeId];
+      localStorage.setItem('recetasGuardadas', JSON.stringify(updated));
+      return updated;
+    });
+  };
+
+  const isRecetaGuardada = (recipeId: string) => recetasGuardadas.includes(recipeId);
+
   return (
-    <AppContext.Provider value={{ profile, setProfile, macroGoals, consumedMacros: DEFAULT_CONSUMED }}>
+    <AppContext.Provider value={{
+      profile,
+      setProfile,
+      macroGoals,
+      consumedMacros: DEFAULT_CONSUMED,
+      recientementeVistos,
+      recetasGuardadas,
+      addRecientementeVisto,
+      toggleRecetaGuardada,
+      isRecetaGuardada,
+    }}>
       {children}
     </AppContext.Provider>
   );

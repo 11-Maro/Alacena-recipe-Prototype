@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { ArrowLeft, Clock, Check, ChefHat, Star } from 'lucide-react';
 import { recipes } from '../data/recipes';
@@ -14,12 +14,19 @@ const INDICATOR_STYLES: Record<string, { bg: string; text: string }> = {
 export function DetalleReceta() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { profile } = useApp();
+  const { profile, addRecientementeVisto } = useApp();
 
   const recipe = recipes.find((r) => r.id === id);
   const [checkedIngredients, setCheckedIngredients] = useState<string[]>([]);
   const [cooking, setCooking] = useState(false);
   const [done, setDone] = useState(false);
+
+  // Registrar receta visitada
+  useEffect(() => {
+    if (id) {
+      addRecientementeVisto(id);
+    }
+  }, [id, addRecientementeVisto]);
 
   if (!recipe) {
     return (

@@ -23,6 +23,7 @@ export interface Recipe {
     fat: number;
     fiber: number;
   };
+  popular?: boolean;
 }
 
 function hasIngredient(recipe: Recipe, terms: string[]): boolean {
@@ -103,6 +104,7 @@ export const recipes: Recipe[] = [
       'Sirve el pollo sobre las verduras y disfruta.',
     ],
     nutrition: { calories: 320, protein: 42, carbs: 12, fat: 10, fiber: 4 },
+    popular: true,
   },
   {
     id: '2',
@@ -132,6 +134,7 @@ export const recipes: Recipe[] = [
       'Sirve fría de inmediato.',
     ],
     nutrition: { calories: 280, protein: 14, carbs: 28, fat: 12, fiber: 8 },
+    popular: true,
   },
   {
     id: '3',
@@ -161,6 +164,7 @@ export const recipes: Recipe[] = [
       'Rocía con salsa de soya y semillas de ajonjolí.',
     ],
     nutrition: { calories: 390, protein: 38, carbs: 40, fat: 9, fiber: 6 },
+    popular: true,
   },
   {
     id: '4',
@@ -190,6 +194,7 @@ export const recipes: Recipe[] = [
       'Arma los tacos con carne, cebolla, cilantro y salsa verde.',
     ],
     nutrition: { calories: 420, protein: 35, carbs: 38, fat: 14, fiber: 5 },
+    popular: true,
   },
   {
     id: '5',
